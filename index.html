@@ -28,10 +28,11 @@ label{display:block;font-weight:600;margin:12px 0 4px}input:not([type=checkbox])
 #tp{position:fixed;inset:0;background:#000;color:#fff;z-index:20;display:flex;flex-direction:column}#tx{flex:1 1 0;min-height:0;overflow-y:auto}#tt{padding:30vh 6vw 70vh;font-size:var(--t,40px);line-height:1.4;font-weight:600;white-space:pre-line}#tp>div:last-child{display:flex;gap:8px;padding:10px;flex-wrap:wrap;justify-content:center;background:#1a1a1a}#tp .b{color:#111}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--barra);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}nav button{flex:1;max-width:160px;background:none;border:0;color:#fff;min-height:48px;border-radius:8px}nav button.on{background:#4a423d}nav i{font-style:normal;background:var(--laranja);color:#1c1006;border-radius:10px;padding:1px 7px;font-size:13px;font-weight:700;margin-left:5px}
 header{min-height:52px}#rede{font-size:14px}#rede.off{background:#ffdf7e;color:#3d2e00;padding:2px 10px;border-radius:12px}
+@media print{header,nav,.nao,#av{display:none!important}main{max-width:none;padding:0}.pg{break-before:page}h2,h3{break-after:avoid}.rot{font-size:12pt}}
 </style></head><body>
 <header><b>Estúdio de Aulas</b><span id="rede"></span></header>
 <main id="m"><p>Abrindo…</p></main><div id="av" role="status" hidden></div>
-<nav id="topo" hidden><button data-v="lista">Aulas</button><button data-v="envios">Envios<i id="qt" hidden></i></button><button data-v="equipe" id="bEq">Equipe</button><button data-v="conta">Conta</button></nav>
+<nav id="topo" hidden><button data-v="lista">Aulas</button><button data-v="envios">Envios<i id="qt" hidden></i></button><button data-v="publicar">Publicar</button><button data-v="equipe" id="bEq">Equipe</button><button data-v="conta">Conta</button></nav>
 <div id="tp" hidden><div id="tx"><div id="tt"></div></div><div><button class="b p" data-a="tpRola" id="tpB">Rolar</button><button class="b" data-a="tpMenos">Mais lento</button><button class="b" data-a="tpMais">Mais rápido</button><button class="b" data-a="tpLetra">Letra maior</button><button class="b" data-a="tpFim">Fechar</button></div></div>
 <script src="config.js"></script>
 <script>
@@ -139,7 +140,7 @@ function digitando(){var e=document.activeElement;return e&&m.contains(e)&&/INPU
 function redesenha(){if(D&&!digitando()&&!sujo&&!edita&&vista!=='conta'&&vista!=='login'&&!(vista==='equipe'&&($('pr')||{}).innerHTML))desenha()}
 function login(){vista='login';m.innerHTML='<div style="max-width:380px;margin:6vh auto"><h1>Entrar no Estúdio</h1><p class="leve">A primeira entrada precisa de internet. Depois o aplicativo abre sem ela.</p><form data-f="entrar"><label for="lg">Usuário</label><input id="lg" autocomplete="username" autocapitalize="none" required><label for="sn">Senha</label><input id="sn" type="password" autocomplete="current-password" required><div class="lin"><button class="b p">Entrar</button></div></form></div>'}
 function ir(v){vista=v;edita=false;pessoa=null;sujo=false;desenha();scrollTo(0,0)}
-function desenha(){document.querySelectorAll('nav [data-v]').forEach(function(b){b.className=b.dataset.v===vista||(vista==='aula'&&b.dataset.v==='lista')?'on':''});({lista:lista,aula:aula,equipe:equipe,conta:conta,envios:envios,login:login,material:material})[vista]()}
+function desenha(){document.querySelectorAll('nav [data-v]').forEach(function(b){b.className=b.dataset.v===vista||(vista==='aula'&&b.dataset.v==='lista')?'on':''});({lista:lista,aula:aula,equipe:equipe,conta:conta,envios:envios,login:login,material:material,publicar:publicar,documento:documento})[vista]()}
 function lista(){
  var as=aulas().filter(function(a){return a.curso===curso}),ok=as.filter(function(a){return a.status==='Aprovada'}).length;
  var fs=['Todas','Minhas'].concat(D.status),ls=as.filter(function(a){return filtro==='Todas'||(filtro==='Minhas'?(a.gravador===D.eu.login||a.editor===D.eu.login):a.status===filtro)}),mod=null;
@@ -169,9 +170,38 @@ function aula(){
  (vs.map(function(v){return'<div class="vd"><strong>'+(v.tipo==='editado'?'Editado':'Gravação')+' v'+h(v.versao)+'</strong><br><span class="leve">'+h(nome(v.por)+' · '+quando(v.data)+' · '+tam(v.tamanho))+'</span><div class="lin"><a class="b" href="https://drive.google.com/file/d/'+encodeURIComponent(v.driveId)+'/view" target="_blank" rel="noopener">Assistir</a><a class="b" href="https://drive.google.com/uc?export=download&id='+encodeURIComponent(v.driveId)+'" target="_blank" rel="noopener">Baixar</a>'+(c?'<button class="b r" data-a="delV" data-i="'+h(v.id)+'">Excluir</button>':'')+'</div></div>'}).join('')||(lc.length?'':'<p class="leve">Nenhum vídeo ainda.</p>'))+
  '<h2>Roteiro</h2>'+(edita?'<form data-f="roteiro" data-rev="'+h(a.rev)+'"><label for="r_titulo">Título</label><input id="r_titulo" maxlength="150" value="'+h(a.titulo)+'" required>'+cs.map(function(k){return'<label for="r_'+k[0]+'">'+k[1]+'</label><textarea id="r_'+k[0]+'" maxlength="5000" rows="'+(k[0]==='apoio'?14:k[0]==='sequencia'?7:3)+'">'+h(a[k[0]])+'</textarea>'}).join('')+'<div class="lin"><button class="b p">Salvar roteiro</button><button type="button" class="b" data-a="cancela">Cancelar</button></div></form>':
  '<div class="lin"><button class="b p" data-a="tp">Abrir teleprompter</button>'+(g?'<button class="b" data-a="edita">Editar roteiro</button>':'')+'</div><div class="cx">'+cs.map(function(k){return'<strong>'+k[1]+'</strong><p class="rot">'+h(a[k[0]]||'A escrever')+'</p>'}).join('')+'</div>')+
- (c?'<h2>Organização</h2><form data-f="organizar"><div class="duas"><div><label for="og">Quem grava</label><select id="og">'+op('gravacao',a.gravador)+'</select></div><div><label for="oe">Quem edita</label><select id="oe">'+op('edicao',a.editor)+'</select></div><div><label for="op">Prazo</label><input id="op" type="date" value="'+h(a.prazo)+'"></div></div><div class="lin"><button class="b p">Salvar organização</button></div></form><label for="os">Mudar a etapa</label><select id="os" data-st>'+D.status.map(function(s){return'<option'+(s===a.status?' selected':'')+'>'+h(s)+'</option>'}).join('')+'</select>':'')+
+ (c?'<h2>Organização</h2><form data-f="organizar"><div class="duas"><div><label for="og">Quem grava</label><select id="og">'+op('gravacao',a.gravador)+'</select></div><div><label for="oe">Quem edita</label><select id="oe">'+op('edicao',a.editor)+'</select></div><div><label for="op">Prazo</label><input id="op" type="date" value="'+h(a.prazo)+'"></div></div><div class="lin"><button class="b p">Salvar organização</button></div></form><label for="os">Mudar a etapa</label><select id="os" data-st>'+D.status.map(function(s){return'<option'+(s===a.status?' selected':'')+'>'+h(s)+'</option>'}).join('')+'</select>'+(a.apoio?caixa('rev:'+a.id,'Conteúdo revisado pelo responsável técnico',String(a.rev)):''):'')+
  '<h2>Comentários</h2>'+coments(a.id).map(function(x){return'<div class="cm"><strong>'+h(nome(x.por))+'</strong> <span class="leve">'+h(quando(x.data)+(x.esp?' · esperando internet':''))+'</span>\n'+h(x.texto)+'</div>'}).join('')+'<form data-f="comentar"><label for="cx">Novo comentário</label><textarea id="cx" maxlength="2000" placeholder="Ex.: cortar de 02:10 a 02:25" required></textarea><div class="lin"><button class="b">Comentar</button></div></form>'+
  (c&&!vs.length&&!lc.length?'<div class="lin"><button class="b r" data-a="delA">Excluir aula</button></div>':'')}
+/* Publicar: o que está pronto e o que falta */
+function chk(id){return(D.checagens||[]).filter(function(c){return c.id===id})[0]}
+function matDe(r){return(D.materiais||[]).filter(function(x){return x.curso===curso&&r.test(x.titulo)})[0]}
+function finalDe(a){return D.videos.filter(function(v){return v.aula===a.id&&v.tipo==='editado'}).sort(function(x,y){return y.versao-x.versao})[0]}
+function faltam(a){var r=chk('rev:'+a.id),f=[];
+ if(!a.abertura||!a.sequencia||!a.fechamento)f.push('completar o roteiro');
+ if(!a.apoio)f.push('escrever o conteúdo');else if(!r)f.push('revisão técnica');else if(r.valor!==String(a.rev))f.push('revisar de novo (o texto mudou)');
+ if(!finalDe(a))f.push(D.videos.some(function(v){return v.aula===a.id})?'editar o vídeo':'gravar o vídeo');
+ if(a.status!=='Aprovada')f.push('aprovar a aula');return f}
+function faltaMat(x){if(!x||!x.texto)return'Falta escrever';if(/falta preparar|a escrever/i.test(x.texto))return'Tem partes marcadas como "falta preparar"';return chk('mat:'+x.id)?'':'Falta a revisão técnica'}
+var IT=[['certificado','Modelo do certificado conferido'],['teste','Curso testado e carga horária medida'],['plataforma','Plataforma escolhida e configurada'],['contrato','Contrato do aluno e regra de cancelamento'],['venda','Página de venda com o aviso de segurança']];
+function caixa(id,t,v){var c=chk(id),s=c&&(!v||c.valor===v);return tem('coordenador')?'<label class="ck"><input type="checkbox" data-ck="'+h(id)+'" data-cv="'+h(v||'sim')+'"'+(s?' checked':'')+'>'+h(t)+'</label>':'<p>'+(s?'Feito: ':'Falta: ')+h(t)+'</p>'}
+function publicar(){
+ var as=aulas().filter(function(a){return a.curso===curso}).map(function(a){return{a:a,f:faltam(a)}}),ok=as.filter(function(x){return!x.f.length}),no=as.filter(function(x){return x.f.length});
+ var ex=matDe(/exerc/i),pr=matDe(/prova/i),fe=faltaMat(ex),fp=faltaMat(pr),fi=IT.filter(function(i){return!chk('item:'+curso+'-'+i[0])}).length,tudo=as.length&&!no.length&&!fe&&!fp&&!fi;
+ function mt(t,x,f,tipo){return'<div class="vd"><strong>'+t+'</strong> <span class="et '+(f?'e3':'e4')+'">'+(f?'Falta':'Pronto')+'</span>'+(f?'<p class="leve">'+h(f)+'</p>':'')+'<div class="lin">'+(x?'<button class="b" data-a="mat" data-i="'+h(x.id)+'">Abrir</button>':tem('coordenador')?'<button class="b" data-a="matN" data-i="'+tipo+'">Criar</button>':'')+(x&&x.texto&&tipo==='prova'?'<button class="b" data-a="doc" data-i="prova">Prova sem gabarito</button>':'')+'</div>'+(x&&x.texto?caixa('mat:'+x.id,'Revisado pelo responsável técnico'):'')+'</div>'}
+ m.innerHTML='<div class="rol">'+D.cursos.map(function(c){return'<button data-a="cursoP" data-i="'+h(c.id)+'" class="'+(c.id===curso?'on':'')+'">'+h(c.nome)+'</button>'}).join('')+'</div><h1>'+(tudo?'Curso pronto para postar':ok.length+' de '+as.length+' aulas prontas')+'</h1><div class="prog"><i style="width:'+(as.length?ok.length/as.length*100:0)+'%"></i></div>'+
+ (no.length?'<h2>Aulas para mexer ('+no.length+')</h2>'+no.map(function(x){return'<button class="aula" data-a="abre" data-i="'+h(x.a.id)+'"><span>'+h(x.a.ordem)+'</span><span><strong>'+h(x.a.titulo)+'</strong><br><span class="leve">Falta: '+h(x.f.join(', '))+'</span></span><span class="et e3">'+x.f.length+'</span></button>'}).join(''):'')+
+ (ok.length?'<h2>Aulas prontas ('+ok.length+')</h2>'+ok.map(function(x){var v=finalDe(x.a);return'<div class="vd"><strong>'+h(x.a.ordem)+'. '+h(x.a.titulo)+'</strong><div class="lin"><a class="b" target="_blank" rel="noopener" href="https://drive.google.com/file/d/'+encodeURIComponent(v.driveId)+'/view">Assistir vídeo final</a><button class="b" data-a="abre" data-i="'+h(x.a.id)+'">Abrir aula</button></div>'+caixa('post:'+x.a.id,'Já postada para os alunos')+'</div>'}).join(''):'')+
+ '<h2>Material do aluno</h2><div class="vd"><strong>Caderno de estudos</strong><p class="leve">Montado com o conteúdo das aulas e os exercícios. Mudou a aula, o caderno muda junto.</p><div class="lin"><button class="b p" data-a="doc" data-i="caderno">Ver caderno</button></div></div>'+mt('Exercícios',ex,fe,'exercicios')+mt('Prova final',pr,fp,'prova')+
+ '<h2>Antes de vender</h2>'+IT.map(function(i){return caixa('item:'+curso+'-'+i[0],i[1])}).join('')}
+var dq='caderno';
+function documento(){var n=D.cursos.filter(function(c){return c.id===curso})[0].nome,b='',t='';
+ if(dq==='prova'){var p=matDe(/prova/i);t='Prova final';b='<p>Nome: ____________________________________ Data: ____/____/______</p><p class="rot">'+h((p?p.texto:'').split(/\nGABARITO/)[0])+'</p>'}
+ else{t='Caderno de estudos';var x=matDe(/exerc/i),e=(x?x.texto:'').split(/\nRESPOSTAS\n/),mod=null;
+  b='<p class="cx"><strong>Atenção:</strong> este curso ensina a teoria. Ele não autoriza o aluno a trabalhar em instalações elétricas e não substitui a prática supervisionada. Não mexa em instalação energizada.</p>'+
+  aulas().filter(function(a){return a.curso===curso&&a.apoio}).map(function(a){var c=a.modulo&&a.modulo!==mod?'<h2>Módulo '+h(a.modulo)+'</h2>':'';mod=a.modulo;return c+'<h3>Aula '+h(a.ordem)+'. '+h(a.titulo)+'</h3><p class="rot">'+h(a.apoio)+'</p>'}).join('')+
+  (e[0]?'<h2>Exercícios</h2><p class="rot">'+h(e[0])+'</p>':'')+(e[1]?'<h2 class="pg">Respostas</h2><p class="rot">'+h(e[1])+'</p>':'')}
+ m.innerHTML='<div class="nao"><button class="b" data-v="publicar">Voltar</button> <button class="b p" data-a="pdf">Salvar em PDF</button><p class="leve">Na janela que abrir, escolha "Salvar como PDF".</p></div><h1 style="margin-top:16px">'+t+'</h1><p class="leve">Ecoefin Energia Solar · Curso de Elétrica '+h(n)+'</p>'+b}
 var NM={salvarRoteiro:'Roteiro',organizar:'Organização',status:'Etapa',comentar:'Comentário'};
 function envios(){var vs=vids.filter(meu),fs=fila.filter(meu);
  m.innerHTML='<h1>Envios</h1><p class="leve">Tudo o que está neste aparelho e ainda não subiu para o Google. Para enviar, deixe o aplicativo aberto.</p>'+(!tok?'<div class="cx"><strong>Sua entrada venceu.</strong><p>Nada foi perdido. Entre de novo para enviar.</p><button class="b p" data-a="entraD">Entrar</button></div>':'')+
@@ -204,6 +234,7 @@ var F={
  senha:function(){return rpc('trocarSenha',{atual:$('s1').value,nova:$('s2').value}).then(function(t){guarda(t);conta();aviso('Senha trocada.')})}
 };
 var K={
+ cursoP:function(i){curso=i;publicar();scrollTo(0,0)},doc:function(i){dq=i;ir('documento')},pdf:function(){window.print()},matN:function(i){return on('novoMaterial',{tipo:i,curso:curso}).then(function(x){mid=x;ir('material');edita=true;material()})},
  mat:function(i){mid=i;ir('material')},matE:function(){edita=true;material()},matC:function(){edita=false;sujo=false;material()},
  curso:function(i){curso=i;filtro='Todas';lista()},filtro:function(i){filtro=i;lista()},abre:function(i){aid=i;ir('aula')},
  edita:function(){edita=true;aula();$('r_titulo').focus()},cancela:function(){edita=false;sujo=false;aula()},
@@ -227,8 +258,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a],[
 /* Guarda a referência: se a tela mudar enquanto a câmera está aberta, o vídeo ainda é recebido */
 var cam;document.addEventListener('click',function(e){var t=e.target;if(t.type!=='file')return;var a=aid;cam=t;t.onchange=function(){if(t.files[0])guardaVideo(t.files[0],t.dataset.t,a)}});
 document.addEventListener('submit',function(e){e.preventDefault();roda(F[e.target.dataset.f](e.target),e.target.querySelector('button:not([type=button])'))});
-document.addEventListener('input',function(e){if(e.target.type!=='file'&&!e.target.hasAttribute('data-st'))sujo=true});
-document.addEventListener('change',function(e){var t=e.target;if(t.type==='file'){if(t.files[0]&&!t.onchange)guardaVideo(t.files[0],t.dataset.t,aid)}else if(t.hasAttribute('data-st'))roda(K.st(t.value),t)});
+document.addEventListener('input',function(e){if(e.target.type!=='file'&&!e.target.dataset.ck&&!e.target.hasAttribute('data-st'))sujo=true});
+document.addEventListener('change',function(e){var t=e.target;if(t.type==='file'){if(t.files[0]&&!t.onchange)guardaVideo(t.files[0],t.dataset.t,aid)}else if(t.dataset.ck)roda(on('checar',{id:t.dataset.ck,curso:vista==='aula'?umaAula().curso:curso,valor:t.checked?t.dataset.cv:''}).then(desenha,function(e){t.checked=!t.checked;throw e}),t);else if(t.hasAttribute('data-st'))roda(K.st(t.value),t)});
 addEventListener('beforeunload',function(e){if(enviando){e.preventDefault();e.returnValue=''}});
 addEventListener('online',function(){vids.forEach(function(v){v.tentou=false});dir=true;estado();sincroniza()});addEventListener('offline',estado);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sincroniza()});setInterval(function(){if(!document.hidden)sincroniza()},120000);
