@@ -208,9 +208,18 @@ function ehVenda(x){return/^(venda|descricao)-/.test(x.id)}
 function preco(){var c=chk('item:'+curso+'-preco'),n=c?Number(c.valor):0;return n>0?n:0}
 function reais(n){return'R$ '+n.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'.')}
 function pronto(x){var p=preco();return x.texto.split('{PRECO}').join(p?reais(p):'[DEFINIR O PREÇO]')}
+/* Comparação de plataformas: taxas vistas em dez/2026 */
+var PL=[{n:'Hotmart',p:9.9,f:2.49,s:1.99,pix:'2 dias',ct:'30 dias',q:'Sim',c:'Sim, com QR code'},{n:'Kiwify',p:8.99,f:2.49,s:3.67,pix:'2 dias',ct:'15 dias',q:'Tem prova, mas a ajuda deles não fala em nota mínima',c:'Sim, QR code não informado'}],simP='',simV='20';
+function numero(t){return Number(String(t).replace(/[^\d,.]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'))}
+function conta1(){var p=numero(simP||preco()||''),v=Math.floor(numero(simV));if(!(p>10&&p<100000))return'<p class="leve">Digite um preço acima de R$ 10 para calcular.</p>';if(!(v>0&&v<100000))return'<p class="leve">Digite quantas vendas por mês.</p>';
+ var r=PL.map(function(x){var t=Math.round((p*x.p/100+x.f)*100)/100;return{x:x,t:t,l:p-t,m:(p-t)*v-x.s}}),d=r[1].m-r[0].m;
+ return r.map(function(k){return'<div class="cx"><strong>'+k.x.n+'</strong><p class="rot" style="font-size:22px;font-weight:700">'+reais(Math.max(0,k.m))+' por mês</p><p>Taxa por venda: '+reais(k.t)+'<br>Sobra por venda: '+reais(k.l)+'</p><p class="leve">Taxa de '+String(k.x.p).replace('.',',')+'% + '+reais(k.x.f)+' · Saque: '+reais(k.x.s)+' (contei 1 por mês)<br>Pix: '+k.x.pix+' · Cartão: '+k.x.ct+'<br>Prova com nota mínima: '+k.x.q+'<br>Certificado: '+k.x.c+'</p></div>'}).join('')+
+ '<p><strong>Diferença: '+reais(Math.abs(d))+' por mês a favor da '+(d>0?'Kiwify':'Hotmart')+'.</strong></p>'}
+function compara(){return'<h2>Onde postar</h2><div class="duas"><div><label for="sp">Preço para simular (R$)</label><input id="sp" data-sim inputmode="decimal" placeholder="Ex.: 97,00" value="'+h(simP||(preco()?preco().toFixed(2).replace('.',','):''))+'"></div><div><label for="sv">Vendas por mês</label><input id="sv" data-sim inputmode="numeric" value="'+h(simV)+'"></div></div><div id="sr" aria-live="polite">'+conta1()+'</div><p class="leve">'+
+ 'Não desconta impostos, anúncios, reembolsos nem afiliados. Taxas consultadas em dez/2026: confira no site antes de assinar.</p><div class="cx"><strong>Como escolher</strong><p>A Kiwify cobra um pouco menos e paga o cartão antes. A Hotmart confirma o que o nosso curso exige: certificado só para quem tira a nota mínima.</p><p>Recomendação: Hotmart, a não ser que o suporte da Kiwify confirme que o certificado pode depender da nota.</p></div>'}
 function venda(){var p=preco();
- m.innerHTML='<div class="rol">'+D.cursos.map(function(c){return'<button data-a="cursoV" data-i="'+h(c.id)+'" class="'+(c.id===curso?'on':'')+'">'+h(c.nome)+'</button>'}).join('')+'</div><h1>Venda do curso</h1><div class="cx"><strong>Preço: '+(p?reais(p):'falta definir')+'</strong>'+(p?'<p class="leve">Na Hotmart sobram cerca de '+reais(Math.max(0,p-p*.099-2.49))+' por venda, antes de impostos e anúncios (taxa de 9,9% + R$ 2,49, vista em dez/2026).</p>':'')+
- (tem('coordenador')?'<form data-f="preco"><label for="vp">'+(p?'Mudar o preço':'Definir o preço')+' (R$)</label><input id="vp" inputmode="decimal" placeholder="Ex.: 97,00" required><div class="lin"><button class="b p">Salvar preço</button></div></form>':'')+'</div>'+
+ m.innerHTML='<div class="rol">'+D.cursos.map(function(c){return'<button data-a="cursoV" data-i="'+h(c.id)+'" class="'+(c.id===curso?'on':'')+'">'+h(c.nome)+'</button>'}).join('')+'</div><h1>Venda do curso</h1><div class="cx"><strong>Preço: '+(p?reais(p):'falta definir')+'</strong>'+
+ (tem('coordenador')?'<form data-f="preco"><label for="vp">'+(p?'Mudar o preço':'Definir o preço')+' (R$)</label><input id="vp" inputmode="decimal" placeholder="Ex.: 97,00" required><div class="lin"><button class="b p">Salvar preço</button></div></form>':'')+'</div>'+compara()+
  TV.map(function(t){var x=(D.materiais||[]).filter(function(x){return x.id===t[0]+'-'+curso})[0],s=x&&x.texto?pronto(x):'',f=s.match(/\[[^\]a-z]{4,}\]/g)||[];f=f.filter(function(y,i){return f.indexOf(y)===i});
   return'<h2>'+t[1]+'</h2>'+(s?(f.length?'<p><span class="et e3">Falta preencher</span> '+h(f.join(', '))+'</p>':'<p><span class="et e4">Texto completo</span></p>')+'<div class="lin"><button class="b p" data-a="copiaT" data-i="'+h(x.id)+'">Copiar texto</button>'+(tem('coordenador')?'<button class="b" data-a="matV" data-i="'+h(x.id)+'">Editar</button>':'')+'</div><div class="cx"><p class="rot">'+h(s)+'</p></div>':'<p class="leve">Ainda não foi escrita.</p>'+(tem('coordenador')?'<button class="b" data-a="matN" data-i="'+t[0]+'">Escrever</button>':''))}).join('')}
 var NM={salvarRoteiro:'Roteiro',organizar:'Organização',status:'Etapa',comentar:'Comentário'};
@@ -237,7 +246,7 @@ var F={
  novoCurso:function(){return on('novoCurso',{nome:$('nc').value}).then(function(i){curso=i;lista()})},
  roteiro:function(f){var d={id:aid,rev:f.dataset.rev};CR.forEach(function(k){d[k]=$('r_'+k).value.trim()});return poe('salvarRoteiro',d).then(function(){edita=false;aula();aviso('Roteiro salvo.')})},
  organizar:function(){return poe('organizar',{id:aid,gravador:$('og').value,editor:$('oe').value,prazo:$('op').value}).then(function(){aula();aviso('Organização salva.')})},
- preco:function(){var n=Number($('vp').value.replace(/[^\d,.]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));if(!(n>0&&n<100000))return aviso('Escreva um preço, como 97,00.');return on('checar',{id:'item:'+curso+'-preco',curso:curso,valor:n.toFixed(2)}).then(function(){venda();aviso('Preço salvo.')})},
+ preco:function(){var n=Number($('vp').value.replace(/[^\d,.]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));if(!(n>0&&n<100000))return aviso('Escreva um preço, como 97,00.');return on('checar',{id:'item:'+curso+'-preco',curso:curso,valor:n.toFixed(2)}).then(function(){simP='';venda();aviso('Preço salvo.')})},
  material:function(){return on('salvarMaterial',{id:mid,texto:$('mt').value}).then(function(){edita=false;material();aviso('Material salvo.')})},
  comentar:function(){var t=$('cx').value.trim();if(!t)return;return poe('comentar',{id:aid,texto:t,cid:uid()}).then(aula)},
  ajuste:function(){var t=$('mj').value.trim();if(!t)return;return poe('status',{id:aid,status:'Em edição',motivo:t,cid:uid()}).then(aula)},
@@ -246,7 +255,7 @@ var F={
  senha:function(){return rpc('trocarSenha',{atual:$('s1').value,nova:$('s2').value}).then(function(t){guarda(t);conta();aviso('Senha trocada.')})}
 };
 var K={
- cursoV:function(i){curso=i;venda();scrollTo(0,0)},matV:function(i){mid=i;ir('material');edita=true;material()},copiaT:function(i){var x=D.materiais.filter(function(x){return x.id===i})[0];return navigator.clipboard.writeText(pronto(x)).then(function(){aviso('Texto copiado.')},function(){throw new Error('Não consegui copiar. Selecione o texto e copie.')})},
+ cursoV:function(i){curso=i;simP='';venda();scrollTo(0,0)},matV:function(i){mid=i;ir('material');edita=true;material()},copiaT:function(i){var x=D.materiais.filter(function(x){return x.id===i})[0];return navigator.clipboard.writeText(pronto(x)).then(function(){aviso('Texto copiado.')},function(){throw new Error('Não consegui copiar. Selecione o texto e copie.')})},
  cursoP:function(i){curso=i;publicar();scrollTo(0,0)},doc:function(i){dq=i;ir('documento')},pdf:function(){window.print()},matN:function(i){return on('novoMaterial',{tipo:i,curso:curso}).then(function(x){mid=x;ir('material');edita=true;material()})},
  mat:function(i){mid=i;ir('material')},matE:function(){edita=true;material()},matC:function(){edita=false;sujo=false;material()},
  curso:function(i){curso=i;filtro='Todas';lista()},filtro:function(i){filtro=i;lista()},abre:function(i){aid=i;ir('aula')},
@@ -271,7 +280,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a],[
 /* Guarda a referência: se a tela mudar enquanto a câmera está aberta, o vídeo ainda é recebido */
 var cam;document.addEventListener('click',function(e){var t=e.target;if(t.type!=='file')return;var a=aid;cam=t;t.onchange=function(){if(t.files[0])guardaVideo(t.files[0],t.dataset.t,a)}});
 document.addEventListener('submit',function(e){e.preventDefault();roda(F[e.target.dataset.f](e.target),e.target.querySelector('button:not([type=button])'))});
-document.addEventListener('input',function(e){if(e.target.type!=='file'&&!e.target.dataset.ck&&!e.target.hasAttribute('data-st'))sujo=true});
+document.addEventListener('input',function(e){if(e.target.hasAttribute('data-sim')){simP=$('sp').value;simV=$('sv').value;$('sr').innerHTML=conta1();return}if(e.target.type!=='file'&&!e.target.dataset.ck&&!e.target.hasAttribute('data-st'))sujo=true});
 document.addEventListener('change',function(e){var t=e.target;if(t.type==='file'){if(t.files[0]&&!t.onchange)guardaVideo(t.files[0],t.dataset.t,aid)}else if(t.dataset.ck)roda(on('checar',{id:t.dataset.ck,curso:vista==='aula'?umaAula().curso:curso,valor:t.checked?t.dataset.cv:''}).then(desenha,function(e){t.checked=!t.checked;throw e}),t);else if(t.hasAttribute('data-st'))roda(K.st(t.value),t)});
 addEventListener('beforeunload',function(e){if(enviando){e.preventDefault();e.returnValue=''}});
 addEventListener('online',function(){vids.forEach(function(v){v.tentou=false});dir=true;estado();sincroniza()});addEventListener('offline',estado);
